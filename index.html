@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CartiglioPDF</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header id="toolbar">
+      <div class="group">
+        <button data-cmd="open" title="Apri (Ctrl+O)"><i data-icon="open"></i><span>Apri</span></button>
+        <button data-cmd="save" title="Salva (Ctrl+S)" class="needs-doc"><i data-icon="save"></i><span>Salva</span></button>
+        <button data-cmd="saveAs" title="Salva con nome (Ctrl+Maiusc+S)" class="needs-doc"><i data-icon="saveAs"></i></button>
+        <button data-cmd="print" title="Stampa (Ctrl+P)" class="needs-doc"><i data-icon="print"></i></button>
+      </div>
+      <div class="group">
+        <button data-cmd="undo" title="Annulla (Ctrl+Z)" class="needs-doc"><i data-icon="undo"></i></button>
+        <button data-cmd="redo" title="Ripeti (Ctrl+Y)" class="needs-doc"><i data-icon="redo"></i></button>
+      </div>
+      <div class="group tools">
+        <button data-tool="select" title="Seleziona / compila moduli (Esc)" class="needs-doc"><i data-icon="select"></i></button>
+        <button data-tool="text" title="Aggiungi testo (T)" class="needs-doc"><i data-icon="text"></i><span>Testo</span></button>
+        <button data-tool="edittext" title="Modifica testo esistente (E)" class="needs-doc"><i data-icon="edittext"></i><span>Modifica</span></button>
+        <button data-tool="highlight" title="Evidenzia area (H)" class="needs-doc"><i data-icon="highlight"></i></button>
+        <button data-tool="ink" title="Penna a mano libera (P)" class="needs-doc"><i data-icon="ink"></i></button>
+        <button data-tool="rect" title="Rettangolo (R)" class="needs-doc"><i data-icon="rect"></i></button>
+        <button data-tool="whiteout" title="Bianchetto: copri contenuti (W)" class="needs-doc"><i data-icon="whiteout"></i></button>
+        <button data-tool="check" title="Segno di spunta" class="needs-doc"><i data-icon="check"></i></button>
+        <button data-tool="cross" title="Croce" class="needs-doc"><i data-icon="cross"></i></button>
+        <button data-tool="date" title="Data di oggi" class="needs-doc"><i data-icon="date"></i></button>
+        <button data-cmd="image" title="Inserisci immagine" class="needs-doc"><i data-icon="image"></i></button>
+        <button data-cmd="sign" title="Firma" class="needs-doc accent"><i data-icon="sign"></i><span>Firma</span></button>
+      </div>
+      <div class="group">
+        <button data-cmd="zoomOut" title="Riduci (Ctrl+-)" class="needs-doc"><i data-icon="minus"></i></button>
+        <select id="zoom" class="needs-doc" title="Zoom">
+          <option value="auto">Automatico</option>
+          <option value="page-fit">Pagina intera</option>
+          <option value="page-width">Larghezza pagina</option>
+          <option value="0.5">50%</option>
+          <option value="0.75">75%</option>
+          <option value="1">100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+          <option value="3">300%</option>
+          <option value="custom" hidden></option>
+        </select>
+        <button data-cmd="zoomIn" title="Ingrandisci (Ctrl++)" class="needs-doc"><i data-icon="plus"></i></button>
+      </div>
+      <div class="group">
+        <input id="pageNum" type="number" min="1" value="1" class="needs-doc" title="Pagina" />
+        <span id="pageCount">/ 0</span>
+      </div>
+      <div class="group search">
+        <input id="find" type="search" placeholder="Cerca (Ctrl+F)" class="needs-doc" />
+        <span id="findCount"></span>
+      </div>
+    </header>
+    <div id="optionsBar"></div>
+    <main>
+      <aside id="sidebar">
+        <div class="sidebar-actions">
+          <button data-cmd="insertBlank" class="needs-doc" title="Inserisci pagina vuota dopo quella corrente"><i data-icon="pageAdd"></i></button>
+          <button data-cmd="insertPdf" class="needs-doc" title="Inserisci pagine da un altro PDF (unisci)"><i data-icon="merge"></i></button>
+          <button data-cmd="extract" class="needs-doc" title="Estrai pagine in un nuovo PDF"><i data-icon="extract"></i></button>
+        </div>
+        <div id="thumbs"></div>
+      </aside>
+      <section id="viewerWrap">
+        <div id="viewerContainer">
+          <div id="viewer" class="pdfViewer"></div>
+        </div>
+        <div id="empty">
+          <div class="empty-box">
+            <i data-icon="logo" class="big"></i>
+            <h1>CartiglioPDF</h1>
+            <p>Leggi, firma, scrivi e modifica i tuoi PDF.</p>
+            <button data-cmd="open" class="primary">Apri un PDF</button>
+            <p class="hint">oppure trascina un file qui</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="selMenu" hidden>
+      <button data-sel="highlight">Evidenzia</button>
+      <button data-sel="underline">Sottolinea</button>
+      <button data-sel="strike">Barra</button>
+      <button data-sel="copy">Copia</button>
+    </div>
+    <div id="toast" hidden></div>
+    <div id="modalRoot"></div>
+    <div id="printArea"></div>
+  </body>
+</html>

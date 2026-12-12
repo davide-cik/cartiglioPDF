@@ -1,0 +1,27 @@
+// Builds testdata/sample.pdf: 3 pages, text, a form, one page rotated 90°.
+import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
+import { writeFileSync } from "node:fs";
+const doc = await PDFDocument.create();
+const font = await doc.embedFont(StandardFonts.Helvetica);
+const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+const p1 = doc.addPage([595, 842]);
+p1.drawText("Contratto di prova", { x: 60, y: 760, size: 24, font: bold });
+const lorem = "Il presente documento serve a verificare le funzioni di CartiglioPDF: lettura, ricerca, firma e modifica.";
+p1.drawText(lorem, { x: 60, y: 720, size: 11, font });
+p1.drawText("Importo totale: 1.250,00 euro", { x: 60, y: 690, size: 12, font });
+p1.drawText("Nome:", { x: 60, y: 620, size: 12, font });
+p1.drawText("Accetto le condizioni", { x: 85, y: 585, size: 12, font });
+p1.drawText("Firma del cliente: ____________________", { x: 60, y: 200, size: 12, font });
+const form = doc.getForm();
+const name = form.createTextField("nome");
+name.addToPage(p1, { x: 110, y: 612, width: 250, height: 22 });
+const cb = form.createCheckBox("accetto");
+cb.addToPage(p1, { x: 60, y: 582, width: 16, height: 16 });
+const p2 = doc.addPage([595, 842]);
+p2.drawText("Seconda pagina", { x: 60, y: 760, size: 20, font: bold });
+for (let i = 0; i < 20; i++) p2.drawText(`Riga ${i + 1}: testo di esempio da cercare e evidenziare.`, { x: 60, y: 720 - i * 20, size: 11, font });
+const p3 = doc.addPage([595, 842]);
+p3.drawText("Pagina ruotata di 90 gradi", { x: 60, y: 760, size: 20, font: bold, color: rgb(0.6, 0, 0) });
+p3.setRotation(degrees(90));
+writeFileSync("testdata/sample.pdf", await doc.save());
+console.log("ok");
