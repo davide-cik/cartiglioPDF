@@ -137,7 +137,9 @@ export async function convertToPdfA(input: Uint8Array, opts: PdfaOptions): Promi
       changes.add("rimossi i file allegati");
     }
   }
-  for (const k of ["Collection", "Requirements", "Perms"]) catalog.delete(N(k));
+  // associated files (/AF) point at embedded files too
+  if (catalog.has(N("AF"))) changes.add("rimossi i file allegati");
+  for (const k of ["Collection", "Requirements", "Perms", "AF"]) catalog.delete(N(k));
   // bookmarks: drop forbidden actions
   const fixOutlines = (first: PDFObject | undefined, seen = new Set<PDFObject>()) => {
     let item = dictOf(first);
@@ -345,6 +347,7 @@ export async function convertToPdfA(input: Uint8Array, opts: PdfaOptions): Promi
     const d = s.dict;
     const sub = nameOf(d.get(N("Subtype")));
     d.delete(N("OPI"));
+    d.delete(N("AF"));
     if (sub === "Image") {
       if (d.has(N("Interpolate"))) d.delete(N("Interpolate"));
       d.delete(N("Alternates"));
@@ -373,6 +376,7 @@ export async function convertToPdfA(input: Uint8Array, opts: PdfaOptions): Promi
     const node = page.node;
     node.normalize();
     node.delete(N("AA"));
+    node.delete(N("AF"));
     const res = node.Resources();
     if (res) await walkResources(res);
     const annots = node.Annots();
@@ -387,6 +391,7 @@ export async function convertToPdfA(input: Uint8Array, opts: PdfaOptions): Promi
         continue;
       }
       a.delete(N("AA"));
+      a.delete(N("AF"));
       if (a.has(N("A")) && !actionOk(a.get(N("A")))) a.delete(N("A"));
       if (sub !== "Popup") {
         const rect = look(a.get(N("Rect")));
