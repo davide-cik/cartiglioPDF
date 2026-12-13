@@ -8,7 +8,9 @@
     "copy-pdfjs": "node scripts/copy-pdfjs.mjs",
     "dev": "npm run copy-pdfjs && vite",
     "build": "npm run copy-pdfjs && tsc && vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "release": "node scripts/release.mjs",
+    "test:pdfa": "node scripts/make-sample.mjs && node scripts/pdfa-test.ts"
   },
   "author": "Davide Giansoldati <davide@contentisking.guru>",
   "repository": {
