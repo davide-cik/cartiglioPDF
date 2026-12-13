@@ -6,34 +6,39 @@ import {
   PDFFont,
   PDFImage,
   PDFPage,
-  StandardFonts,
   degrees,
   rgb,
 } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import type { PageViewport } from "pdfjs-dist";
 import { BASELINE, LINE_HEIGHT, assets, type FontName, type Obj, type TextObj } from "./model";
+import { liberationFile, type Family, type FontLoader } from "./fonts";
 
-const FONT_MAP: Record<FontName, [StandardFonts, StandardFonts, StandardFonts, StandardFonts]> = {
-  Helvetica: [StandardFonts.Helvetica, StandardFonts.HelveticaBold, StandardFonts.HelveticaOblique, StandardFonts.HelveticaBoldOblique],
-  Times: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic, StandardFonts.TimesRomanBoldItalic],
-  Courier: [StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.CourierOblique, StandardFonts.CourierBoldOblique],
-};
+// Text is written with embedded (subset) Liberation fonts: full Unicode
+// coverage for Latin/Greek/Cyrillic and valid for PDF/A.
+const FAMILY: Record<FontName, Family> = { Helvetica: "Sans", Times: "Serif", Courier: "Mono" };
 
 export function hexToRgb(hex: string) {
   const n = parseInt(hex.replace("#", ""), 16);
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-export async function flatten(bytes: Uint8Array, objs: Obj[], viewports: PageViewport[]): Promise<Uint8Array> {
+export async function flatten(
+  bytes: Uint8Array,
+  objs: Obj[],
+  viewports: PageViewport[],
+  loadFont: FontLoader,
+): Promise<Uint8Array> {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  doc.registerFontkit(fontkit);
   const pages = doc.getPages();
-  const fonts = new Map<StandardFonts, PDFFont>();
+  const fonts = new Map<string, PDFFont>();
   const images = new Map<string, PDFImage>();
   const wrapped = new Set<PDFPage>();
 
   const getFont = async (o: TextObj) => {
-    const key = FONT_MAP[o.font][(o.bold ? 1 : 0) + (o.italic ? 2 : 0)];
-    if (!fonts.has(key)) fonts.set(key, await doc.embedFont(key));
+    const key = liberationFile(FAMILY[o.font], o.bold, o.italic);
+    if (!fonts.has(key)) fonts.set(key, await doc.embedFont(await loadFont(key), { subset: true }));
     return fonts.get(key)!;
   };
 

@@ -8,6 +8,8 @@ import { fillIcons, icon } from "./icons";
 import { el, parseRange, promptText, toast } from "./ui";
 import { assets, canRedo, canUndo, checkpoint, newId, redo, resetHistory, state, undo } from "./model";
 import { flatten } from "./flatten";
+import { webFontLoader } from "./fonts";
+import { PdfaError, convertToPdfA, declaredPdfA } from "./pdfa";
 import {
   bytesWithForms,
   currentView,
@@ -40,6 +42,8 @@ const inTauri = "__TAURI_INTERNALS__" in window;
 const appWindow = inTauri ? getCurrentWindow() : null;
 let password: string | undefined;
 let busy = false;
+let sourcePdfA: string | null = null; // conformance declared by the opened file
+const loadFont = webFontLoader();
 
 // ---------------------------------------------------------------- helpers
 const fileName = (p: string | null) => (p ? p.split(/[\\/]/).pop()! : "Senza titolo.pdf");
@@ -124,6 +128,10 @@ async function loadPath(path: string) {
     setTool("select");
     await showDocument(res.doc);
     buildThumbs();
+    sourcePdfA = await res.doc
+      .getMetadata()
+      .then((m) => declaredPdfA((m.metadata as any)?.getRaw?.()))
+      .catch(() => null);
     if (state.encrypted) toast("PDF protetto da password: puoi leggerlo e stamparlo, ma non modificarlo.", false, 6000);
   });
 }
@@ -157,7 +165,7 @@ function ensureEditable(): boolean {
 async function buildOutput(): Promise<Uint8Array> {
   finishEdit();
   let bytes = await bytesWithForms(state.bytes!);
-  if (state.objs.length) bytes = await flatten(bytes, state.objs, viewports);
+  if (state.objs.length) bytes = await flatten(bytes, state.objs, viewports, loadFont);
   return bytes;
 }
 
@@ -185,11 +193,55 @@ async function saveDoc(as: boolean): Promise<boolean> {
       await reload();
     }
     state.dirty = false;
-    toast(`Salvato: ${fileName(path)}`);
+    if (sourcePdfA && hadChanges)
+      toast(`Salvato: ${fileName(path)}. L'originale era ${sourcePdfA}: usa «PDF/A» per salvarne una copia conforme.`, false, 7000);
+    else toast(`Salvato: ${fileName(path)}`);
     return true;
   });
   refreshUi();
   return !!ok;
+}
+
+// ---------------------------------------------------------------- PDF/A
+let cmykProfile: Promise<Uint8Array> | null = null;
+const getCmykProfile = () =>
+  (cmykProfile ??= fetch("/pdfjs/iccs/CGATS001Compat-v2-micro.icc").then(async (r) => {
+    if (!r.ok) throw new Error("Profilo colore CMYK mancante");
+    return new Uint8Array(await r.arrayBuffer());
+  }));
+
+async function notify(text: string, kind: "info" | "warning" | "error") {
+  if (inTauri) await message(text, { title: "CartiglioPDF — PDF/A", kind });
+  else toast(text, kind === "error", 8000);
+}
+
+/** Saves a PDF/A-2b copy of the current document (with all edits). */
+async function cmdPdfA() {
+  if (!pdfDoc || !ensureEditable()) return;
+  const base = fileName(state.path).replace(/(-PDFA)?\.pdf$/i, "");
+  const dir = state.path ? state.path.slice(0, state.path.length - fileName(state.path).length) : "";
+  const p = await (inTauri
+    ? save({ title: "Salva come PDF/A", defaultPath: `${dir}${base}-PDFA.pdf`, filters: [{ name: "PDF/A", extensions: ["pdf"] }] })
+    : Promise.resolve(`${base}-PDFA.pdf`));
+  if (!p) return;
+  const path = p.toLowerCase().endsWith(".pdf") ? p : p + ".pdf";
+  let report: [string, "info" | "warning" | "error"] | null = null;
+  await withBusy(async () => {
+    try {
+      const out = await buildOutput();
+      const res = await convertToPdfA(out, { loadFont, cmykProfile: await getCmykProfile() });
+      await writeFile(path, res.bytes);
+      (window as any).__lastPdfA = res;
+      const body = res.changes.length
+        ? "\n\nPer renderlo conforme:\n- " + res.changes.join("\n- ")
+        : "";
+      report = [`Salvato come PDF/A-2b: ${fileName(path)}${body}`, res.changes.length ? "warning" : "info"];
+    } catch (e) {
+      if (!(e instanceof PdfaError)) throw e;
+      report = [e.message, "error"];
+    }
+  });
+  if (report) await notify(...(report as [string, "info" | "warning" | "error"]));
 }
 
 // ---------------------------------------------------------------- pages
@@ -462,6 +514,7 @@ const COMMANDS: Record<string, () => unknown> = {
   open: cmdOpen,
   save: () => saveDoc(false),
   saveAs: () => saveDoc(true),
+  pdfa: cmdPdfA,
   print: cmdPrint,
   undo: () => cmdUndo(false),
   redo: () => cmdUndo(true),
@@ -640,7 +693,7 @@ if (inTauri) {
   });
 } else if (import.meta.env.DEV) {
   // browser preview for development: ?file=/some.pdf
-  (window as any).__cartigliopdf = { state, buildOutput, loadPath, saveDoc, viewer };
+  (window as any).__cartigliopdf = { cmdPdfA, state, buildOutput, loadPath, saveDoc, viewer };
   const f = new URLSearchParams(location.search).get("file");
   if (f) loadPath(f);
 }

@@ -123,7 +123,7 @@ body.mode-draw .obj, body.mode-place .obj { pointer-events: none; }
 #selMenu button:hover { background: #3a4558 !important; }
 #toast {
   position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 200;
-  background: #222a38; color: #fff; padding: 9px 16px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,.3); max-width: 70vw;
+  background: #222a38; color: #fff; padding: 9px 16px; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,.3); max-width: 70vw; white-space: pre-line;
 }
 #toast.error { background: #a90d26; }
 #toast[hidden] { display: none; }
