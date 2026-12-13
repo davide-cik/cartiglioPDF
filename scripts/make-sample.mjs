@@ -1,6 +1,6 @@
 // Builds testdata/sample.pdf: 3 pages, text, a form, one page rotated 90°.
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const doc = await PDFDocument.create();
 const font = await doc.embedFont(StandardFonts.Helvetica);
 const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -23,5 +23,6 @@ for (let i = 0; i < 20; i++) p2.drawText(`Riga ${i + 1}: testo di esempio da cer
 const p3 = doc.addPage([595, 842]);
 p3.drawText("Pagina ruotata di 90 gradi", { x: 60, y: 760, size: 20, font: bold, color: rgb(0.6, 0, 0) });
 p3.setRotation(degrees(90));
+mkdirSync("testdata", { recursive: true });
 writeFileSync("testdata/sample.pdf", await doc.save());
 console.log("ok");
