@@ -26,7 +26,11 @@ jobs:
           node --version
           ( node scripts/make-sample.mjs && node scripts/pdfa-test.ts ) > convert.txt 2>&1 || {
             cat convert.txt
-            tail -20 convert.txt | grep -v '^\s*
+            tail -20 convert.txt | grep -v '^\s*$' | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+          cat convert.txt
+
       - name: Validate with veraPDF (PDF/A-2b)
         run: |
           files=$(cd test-out/pdfa && ls *.pdf | sed 's#^#/data/#')
