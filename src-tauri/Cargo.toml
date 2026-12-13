@@ -1,6 +1,6 @@
 [package]
 name = "cartigliopdf"
-version = "0.1.0"
+version = "0.2.0"
 description = "CartiglioPDF: leggere, firmare, scrivere e modificare PDF"
 authors = ["Davide Giansoldati", "Content is king Srl"]
 license = "MIT"
