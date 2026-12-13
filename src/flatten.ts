@@ -11,8 +11,8 @@ import {
 } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type { PageViewport } from "pdfjs-dist";
-import { BASELINE, LINE_HEIGHT, assets, type FontName, type Obj, type TextObj } from "./model";
-import { liberationFile, type Family, type FontLoader } from "./fonts";
+import { BASELINE, LINE_HEIGHT, assets, type FontName, type Obj, type TextObj } from "./model.ts";
+import { liberationFile, type Family, type FontLoader } from "./fonts.ts";
 
 // Text is written with embedded (subset) Liberation fonts: full Unicode
 // coverage for Latin/Greek/Cyrillic and valid for PDF/A.

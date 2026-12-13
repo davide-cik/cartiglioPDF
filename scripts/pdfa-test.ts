@@ -19,6 +19,7 @@ import {
 } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { convertToPdfA, PdfaError } from "../src/pdfa.ts";
+import { flatten } from "../src/flatten.ts";
 
 const OUT = "test-out";
 mkdirSync(`${OUT}/input`, { recursive: true });
@@ -150,6 +151,24 @@ try {
 } catch {
   cases.pop();
 }
+
+// What the app saves after edits: overlay text (embedded Liberation) and a
+// multiply-blended highlight, written by src/flatten.ts.
+async function edited(): Promise<Uint8Array> {
+  const base = await kitchenSink();
+  const doc = await PDFDocument.load(base);
+  const viewports = doc.getPages().map((p) => {
+    const { width, height } = p.getSize();
+    return { rotation: 0, width, height, convertToPdfPoint: (x: number, y: number) => [x, height - y] } as any;
+  });
+  const objs: any[] = [
+    { id: "t1", page: 0, type: "text", x: 60, y: 120, text: "Aggiunto: àèìòù € Ωμέγα Привет\nseconda riga", size: 14, font: "Helvetica", bold: true, italic: false, color: "#a01020" },
+    { id: "t2", page: 0, type: "text", x: 60, y: 170, text: "Courier aggiunto", size: 12, font: "Courier", bold: false, italic: false, color: "#000000" },
+    { id: "r1", page: 0, type: "rect", x: 55, y: 115, w: 300, h: 22, fill: "#ffe600", stroke: null, lineWidth: 0, opacity: 0.4, multiply: true },
+  ];
+  return flatten(base, objs, viewports, loadFont);
+}
+cases.push(["edited", edited, "ok"]);
 
 for (const [name, make, expect] of cases) {
   const input = await make();
