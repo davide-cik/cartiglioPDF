@@ -50,27 +50,3 @@ jobs:
             exit 1
           fi
           echo "Tutti i file sono conformi PDF/A-2b"
- | while IFS= read -r line; do echo "::error::$line"; done
-            exit 1
-          }
-          cat convert.txt
-
-      - name: Validate with veraPDF (PDF/A-2b)
-        run: |
-          files=$(cd test-out/pdfa && ls *.pdf | sed 's#^#/data/#')
-          set +e
-          docker run --rm -v "$PWD/test-out/pdfa:/data" verapdf/cli:latest \
-            --flavour 2b --format text --verbose --maxfailuresdisplayed 3 $files > verapdf.txt 2>&1
-          set -e
-          cat verapdf.txt
-          if ! grep -qE '^(PASS|FAIL) ' verapdf.txt; then
-            echo "::error::veraPDF non ha prodotto risultati: $(head -c 600 verapdf.txt | tr '\n' ' ')"
-            exit 1
-          fi
-          if grep -qE '^FAIL ' verapdf.txt; then
-            grep -vE '^PASS ' verapdf.txt | grep -v '^\s*$' | head -40 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-            exit 1
-          fi
-          echo "Tutti i file sono conformi PDF/A-2b"
