@@ -1,6 +1,19 @@
 # CartiglioPDF
 
-Editor PDF desktop per Windows x64: un singolo eseguibile con interfaccia grafica per **leggere, firmare, scrivere e modificare** i PDF.
+Editor PDF desktop per Windows, macOS e Linux: un singolo eseguibile con interfaccia grafica per **leggere, firmare, scrivere e modificare** i PDF.
+
+## Download
+
+Dalla pagina [Releases](https://github.com/davide-cik/cartiglioPDF/releases):
+
+| Sistema | File |
+|---|---|
+| Windows 10/11 | `CartiglioPDF_x.y.z_x64-setup.exe` (installer), `.msi`, oppure l'eseguibile portatile |
+| macOS (Apple Silicon) | `CartiglioPDF_x.y.z_aarch64.dmg` |
+| macOS (Intel) | `CartiglioPDF_x.y.z_x64.dmg` |
+| Linux | `.deb` (Debian/Ubuntu), `.rpm` (Fedora/openSUSE), `.AppImage` (qualsiasi distribuzione) |
+
+Su macOS l'app non è firmata da Apple: se al primo avvio viene bloccata, apri **Impostazioni di Sistema → Privacy e sicurezza** e scegli **Apri comunque**. Su Linux serve WebKitGTK 4.1, già presente nelle distribuzioni recenti.
 
 ## Funzioni
 
@@ -51,7 +64,7 @@ Si può anche trascinare un PDF sulla finestra o aprirlo con "Apri con → Carti
 
 ## Sviluppo
 
-Prerequisiti: Node 22+, Rust (target `x86_64-pc-windows-msvc`), WebView2 (già incluso in Windows 10/11).
+Prerequisiti: Node 22+, Rust e i [prerequisiti di Tauri](https://v2.tauri.app/start/prerequisites/) per il proprio sistema (su Windows basta WebView2, già incluso in Windows 10/11).
 
 ```powershell
 npm install
@@ -59,7 +72,9 @@ npm run tauri dev      # app in sviluppo
 npm run tauri build    # release
 ```
 
-Output della build:
+Le release per tutti i sistemi le compila GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)) quando si pubblica un tag `vX.Y.Z` (versione uguale a quella di `tauri.conf.json`): crea una release in bozza con tutti gli installer.
+
+Output della build locale su Windows:
 - `src-tauri/target/release/cartigliopdf.exe`: eseguibile unico e portatile, non richiede installazione
 - `src-tauri/target/release/bundle/nsis/CartiglioPDF_x.y.z_x64-setup.exe`: installer
 

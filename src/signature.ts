@@ -55,6 +55,19 @@ export function dataUrlToBytes(url: string): Uint8Array {
   return out;
 }
 
+/** Keeps the fonts that are installed: their text width differs from the
+ *  generic fallback (document.fonts.check is unreliable for local fonts). */
+function installedFonts(names: string[]): string[] {
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  const sample = "Mario Rossi firma 0123";
+  const width = (font: string) => {
+    ctx.font = `40px ${font}`;
+    return ctx.measureText(sample).width;
+  };
+  const bases = ["monospace", "serif", "sans-serif"].map((b) => [b, width(b)] as const);
+  return names.filter((n) => bases.some(([b, w]) => Math.abs(width(`"${n}", ${b}`) - w) > 0.5));
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => {
     const img = new Image();
@@ -166,15 +179,27 @@ export function signatureDialog(): Promise<string | null> {
     };
 
     // type
-    const FONTS = ["Segoe Script", "Ink Free", "Lucida Handwriting", "Brush Script MT", "Segoe Print"];
+    const FONTS = installedFonts([
+      // Windows
+      "Segoe Script", "Ink Free", "Lucida Handwriting", "Brush Script MT", "Segoe Print",
+      // macOS
+      "Snell Roundhand", "Apple Chancery", "Bradley Hand", "Savoye LET", "Noteworthy",
+      // Linux
+      "URW Chancery L", "Z003", "TeX Gyre Chorus", "Comic Neue",
+    ]);
     const nameIn = el("input", { type: "text", placeholder: "Nome e cognome" });
-    const fontSel = el("select", {}, ...FONTS.map((f) => el("option", { value: f }, f)));
+    const fontSel = el(
+      "select",
+      {},
+      ...FONTS.map((f) => el("option", { value: `"${f}"` }, f)),
+      el("option", { value: "cursive" }, FONTS.length ? "Corsivo di sistema" : "Corsivo"),
+    );
     const typeColor = el("input", { type: "color", value: "#0b2a8a" });
     const preview = el("div", { class: "sig-preview" });
     const typeCanvas = () => {
       const c = el("canvas", { width: 1400, height: 300 });
       const ctx = c.getContext("2d")!;
-      ctx.font = `110px "${fontSel.value}"`;
+      ctx.font = `110px ${fontSel.value}, cursive`;
       ctx.fillStyle = typeColor.value;
       ctx.textBaseline = "middle";
       ctx.fillText(nameIn.value, 30, 150, 1340);

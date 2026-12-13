@@ -1,0 +1,74 @@
+# Builds CartiglioPDF for Windows, Linux and macOS and attaches the
+# installers to a *draft* GitHub release (publish it by hand when ready).
+# Run it by pushing a tag like v0.1.0, or from the Actions tab.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest # .exe (NSIS) + .msi installers
+            args: ""
+            plain: false
+          - platform: windows-latest # portable .exe, no installer
+            args: "--no-bundle"
+            plain: true
+          - platform: ubuntu-22.04 # .deb, .rpm, .AppImage
+            args: ""
+            plain: false
+          - platform: macos-latest # Apple Silicon .dmg
+            args: "--target aarch64-apple-darwin"
+            plain: false
+          - platform: macos-latest # Intel .dmg
+            args: "--target x86_64-apple-darwin"
+            plain: false
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: ${{ matrix.args }}
+
+      - name: Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: CartiglioPDF v__VERSION__
+          releaseBody: |
+            **Windows**: `CartiglioPDF_x.y.z_x64-setup.exe` (installer), `.msi`, oppure l'eseguibile portatile senza installazione.
+            **macOS**: `.dmg` (`aarch64` = Apple Silicon M1/M2/M3/M4, `x64` = Intel). L'app non è firmata da Apple: se al primo avvio viene bloccata, vai in Impostazioni di Sistema → Privacy e sicurezza → Apri comunque.
+            **Linux**: `.deb` (Debian/Ubuntu), `.rpm` (Fedora/openSUSE) o `.AppImage` (qualsiasi distribuzione).
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+          uploadPlainBinary: ${{ matrix.plain }}
+          uploadUpdaterJson: false

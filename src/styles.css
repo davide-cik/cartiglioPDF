@@ -8,7 +8,7 @@
   --accent-2: #2b6cdf;
   --hover: #eef1f6;
   --active: #dfe7f8;
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Ubuntu, Cantarell, sans-serif;
   font-size: 13px;
   color: var(--text);
 }
