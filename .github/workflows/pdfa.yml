@@ -33,6 +33,7 @@ jobs:
 
       - name: Validate with veraPDF (PDF/A-2b)
         run: |
+          docker pull -q verapdf/cli:latest
           files=$(cd test-out/pdfa && ls *.pdf | sed 's#^#/data/#')
           set +e
           docker run --rm -v "$PWD/test-out/pdfa:/data" verapdf/cli:latest \
@@ -40,7 +41,7 @@ jobs:
           set -e
           cat verapdf.txt
           if ! grep -qE '^(PASS|FAIL) ' verapdf.txt; then
-            echo "::error::veraPDF non ha prodotto risultati: $(head -c 600 verapdf.txt | tr '\n' ' ')"
+            echo "::error::veraPDF non ha prodotto risultati: $(tail -c 900 verapdf.txt | tr '\n' ' ')"
             exit 1
           fi
           if grep -qE '^FAIL ' verapdf.txt; then
