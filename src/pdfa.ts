@@ -475,6 +475,7 @@ export async function convertToPdfA(input: Uint8Array, opts: PdfaOptions): Promi
   const first = oldId instanceof PDFArray ? oldId.get(0) : PDFHexString.of(hex);
   ctx.trailerInfo.ID = ctx.obj([first, PDFHexString.of(hex)]);
 
+  removeUnreachable(doc);
   const bytes = await doc.save({ useObjectStreams: false, updateFieldAppearances: false });
   return { bytes, changes: [...changes] };
 }
@@ -488,6 +489,28 @@ export function declaredPdfA(xmp: string | null | undefined): string | null {
 }
 
 // ---------------------------------------------------------------- helpers
+/** Deletes objects nothing points to any more (removed attachments,
+ *  scripts, annotations), so they are not written to the file. */
+function removeUnreachable(doc: PDFDocument) {
+  const ctx = doc.context;
+  const seen = new Set<string>();
+  const stack: PDFObject[] = [ctx.trailerInfo.Root, ctx.trailerInfo.Info].filter(Boolean) as PDFObject[];
+  while (stack.length) {
+    let o = stack.pop()!;
+    if (o instanceof PDFRef) {
+      if (seen.has(o.tag)) continue;
+      seen.add(o.tag);
+      const v = ctx.lookup(o);
+      if (!v) continue;
+      o = v;
+    }
+    if (o instanceof PDFStream) o = o.dict;
+    if (o instanceof PDFDict) for (const [, v] of o.entries()) stack.push(v);
+    else if (o instanceof PDFArray) for (const v of o.asArray()) stack.push(v);
+  }
+  for (const [ref] of ctx.enumerateIndirectObjects()) if (!seen.has(ref.tag)) ctx.delete(ref);
+}
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 
